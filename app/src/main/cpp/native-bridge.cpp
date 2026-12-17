@@ -328,7 +328,8 @@ Java_com_bigmoe_onedge_core_EngineNativeBridge_nativeLoadModel(
     jbyteArray j_model_path, jintArray j_ints, jfloatArray j_floats, jbyteArray j_csv_path,
     jbyteArray j_mmproj_path, jbyteArray j_draft_path)
 {
-    setenv("GGML_HEXAGON_HOSTBUF", "0", 0);
+    setenv("GGML_HEXAGON_HOSTBUF", "1", 0);
+    setenv("GGML_HEXAGON_OPPOLL", "1", 0);
 
     const std::string model_path = from_bytes(env, j_model_path);
     if (model_path.empty()) return to_bytes(env, "model path is empty");
@@ -573,7 +574,8 @@ Java_com_bigmoe_onedge_core_EngineNativeBridge_nativeLoadModel(
 // Bit 1: built with multimodal support (libmtmd).
 JNIEXPORT jint JNICALL
 Java_com_bigmoe_onedge_core_EngineNativeBridge_nativeCapabilities(JNIEnv *, jobject) {
-    setenv("GGML_HEXAGON_HOSTBUF", "0", 0);
+    setenv("GGML_HEXAGON_HOSTBUF", "1", 0);
+    setenv("GGML_HEXAGON_OPPOLL", "1", 0);
 
     jint caps = 0;
 #ifdef BMOE_HAVE_EXPERT_READY_HOOK
