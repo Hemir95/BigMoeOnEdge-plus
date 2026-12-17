@@ -61,7 +61,7 @@ jobs:
           for f in libonedge-engine.so libc++_shared.so; do
             test -s "app/src/main/jniLibs/arm64-v8a/$f" || { echo "Missing NPU library: $f"; exit 1; }
           done
-          for f in libggml-htp-v73.so libggml-htp-v75.so libggml-htp-v79.so libggml-htp-v81.so; do
+          for f in libggml-htp-v73.so libggml-htp-v75.so libggml-htp-v79.so libggml-htp-v81.so libggml-htp-v85.so; do
             test -s "app/src/main/assets/hexagon/$f" || { echo "Missing DSP skeleton: $f"; exit 1; }
           done
           file app/src/main/jniLibs/arm64-v8a/libonedge-engine.so
@@ -76,7 +76,7 @@ jobs:
         run: |
           APK=app/build/outputs/apk/debug/app-debug.apk
           unzip -l "$APK" | grep -q 'lib/arm64-v8a/libonedge-engine.so'
-          for f in libggml-htp-v73.so libggml-htp-v75.so libggml-htp-v79.so libggml-htp-v81.so; do
+          for f in libggml-htp-v73.so libggml-htp-v75.so libggml-htp-v79.so libggml-htp-v81.so libggml-htp-v85.so; do
             unzip -l "$APK" | grep -q "assets/hexagon/$f" || { echo "Missing $f in APK"; exit 1; }
           done
 
