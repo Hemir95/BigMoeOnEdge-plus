@@ -24,6 +24,7 @@ jobs:
 
       - name: Add v85 skeleton (copy of v81)
         run: |
+          sudo chown "$(id -u):$(id -g)" app/src/main/assets/hexagon
           cp app/src/main/assets/hexagon/libggml-htp-v81.so app/src/main/assets/hexagon/libggml-htp-v85.so
 
       - uses: actions/upload-artifact@v4
