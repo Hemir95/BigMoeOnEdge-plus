@@ -22,6 +22,10 @@ jobs:
             ghcr.io/snapdragon-toolchain/arm64-android@sha256:91714433626f0d94a926538a1e46ec43756c5b8e3262b91b95df1e812940aed1 \
             bash /workspace/scripts/build-hexagon-onedge-engine.sh
 
+      - name: Add v85 skeleton (copy of v81)
+        run: |
+          cp app/src/main/assets/hexagon/libggml-htp-v81.so app/src/main/assets/hexagon/libggml-htp-v85.so
+
       - uses: actions/upload-artifact@v4
         with:
           name: onedge-hexagon-jni
