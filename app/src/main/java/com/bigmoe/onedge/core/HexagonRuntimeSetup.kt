@@ -22,7 +22,8 @@ object HexagonRuntimeSetup {
         "libggml-htp-v73.so",
         "libggml-htp-v75.so",
         "libggml-htp-v79.so",
-        "libggml-htp-v81.so"
+        "libggml-htp-v81.so",
+        "libggml-htp-v85.so"
     )
 
     @JvmStatic
