@@ -25,7 +25,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: onedge-hexagon-jni
-          path: app/src/main/jniLibs/arm64-v8a
+          path: |
+            app/src/main/jniLibs/arm64-v8a
+            app/src/main/assets/hexagon
           if-no-files-found: error
           retention-days: 1
 
@@ -48,15 +50,17 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: onedge-hexagon-jni
-          path: app/src/main/jniLibs/arm64-v8a
+          path: app/src/main
 
       - name: Verify native NPU payload
         run: |
-          cd app/src/main/jniLibs/arm64-v8a
-          for f in libonedge-engine.so libc++_shared.so libggml-htp-v73.so libggml-htp-v75.so libggml-htp-v79.so libggml-htp-v81.so; do
-            test -s "$f" || { echo "Missing NPU library: $f"; exit 1; }
+          for f in libonedge-engine.so libc++_shared.so; do
+            test -s "app/src/main/jniLibs/arm64-v8a/$f" || { echo "Missing NPU library: $f"; exit 1; }
           done
-          file libonedge-engine.so
+          for f in libggml-htp-v73.so libggml-htp-v75.so libggml-htp-v79.so libggml-htp-v81.so; do
+            test -s "app/src/main/assets/hexagon/$f" || { echo "Missing DSP skeleton: $f"; exit 1; }
+          done
+          file app/src/main/jniLibs/arm64-v8a/libonedge-engine.so
 
       - name: Build NPU-enabled debug APK
         working-directory: app
@@ -69,7 +73,7 @@ jobs:
           APK=app/build/outputs/apk/debug/app-debug.apk
           unzip -l "$APK" | grep -q 'lib/arm64-v8a/libonedge-engine.so'
           for f in libggml-htp-v73.so libggml-htp-v75.so libggml-htp-v79.so libggml-htp-v81.so; do
-            unzip -l "$APK" | grep -q "lib/arm64-v8a/$f" || { echo "Missing $f in APK"; exit 1; }
+            unzip -l "$APK" | grep -q "assets/hexagon/$f" || { echo "Missing $f in APK"; exit 1; }
           done
 
       - uses: actions/upload-artifact@v4
