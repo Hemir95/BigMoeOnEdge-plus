@@ -1,5 +1,14 @@
 # BigMoeOnEdge+ Changelog
 
+## NPU test build 0.7.2-npu85.1 (Hemir95 fork, branch fix/npu-v85)
+
+**Status: built by CI, not run on a phone yet.** Package `com.hemir95.bmoeplus.npuv85`, installs beside the official app.
+
+- **Fixed (from upstream BigMoeOnEdge 0.44.1):** NPU prefill re-tiled every refilled expert layer whole and serially on the graph thread, and loader threads flushed the DSP queue. Details, origin and licences: docs/NPU_V85_FIX.md.
+- **Fixed:** `GGML_HEXAGON_HOSTBUF=0` is set before the native library loads; the NPU status text reports whether it took effect.
+- **Added:** under every answer, where the prompt was read (NPU or CPU, with the engine's evidence) and the read and write speeds.
+- **Changed:** the v85 DSP skeleton is built from source when the toolchain can (`assets/hexagon/htp-v85-origin.txt` says which).
+
 ## Unreleased — experimental llama.cpp upgrade (not a release)
 
 **Status: compile-checked on a host only. Not built with the NDK, not linked, not run. The Kotlin code (including the new

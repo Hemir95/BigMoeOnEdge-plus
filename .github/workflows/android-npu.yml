@@ -1,7 +1,11 @@
 name: Android NPU APK
 
+# Builds the NPU (Hexagon) test APK of this fork. Runs on every push to the NPU fix branch and by hand.
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - fix/npu-v85
 
 permissions:
   contents: read
@@ -14,6 +18,8 @@ jobs:
         with:
           persist-credentials: false
 
+      # The script builds libonedge-engine.so and the DSP skeletons v73..v85. For v85 it tries the real
+      # htp-v85 target first and only falls back to a copy of v81; assets/hexagon/htp-v85-origin.txt says which.
       - name: Build libonedge-engine.so with Hexagon support
         run: |
           docker run --rm \
@@ -22,10 +28,10 @@ jobs:
             ghcr.io/snapdragon-toolchain/arm64-android@sha256:91714433626f0d94a926538a1e46ec43756c5b8e3262b91b95df1e812940aed1 \
             bash /workspace/scripts/build-hexagon-onedge-engine.sh
 
-      - name: Add v85 skeleton (copy of v81)
+      - name: Show where the v85 skeleton came from
         run: |
-          sudo chown "$(id -u):$(id -g)" app/src/main/assets/hexagon
-          cp app/src/main/assets/hexagon/libggml-htp-v81.so app/src/main/assets/hexagon/libggml-htp-v85.so
+          cat app/src/main/assets/hexagon/htp-v85-origin.txt
+          sha256sum app/src/main/assets/hexagon/*.so app/src/main/jniLibs/arm64-v8a/*.so
 
       - uses: actions/upload-artifact@v4
         with:
@@ -65,25 +71,48 @@ jobs:
           for f in libggml-htp-v73.so libggml-htp-v75.so libggml-htp-v79.so libggml-htp-v81.so libggml-htp-v85.so; do
             test -s "app/src/main/assets/hexagon/$f" || { echo "Missing DSP skeleton: $f"; exit 1; }
           done
+          test -s app/src/main/assets/hexagon/htp-v85-origin.txt
           file app/src/main/jniLibs/arm64-v8a/libonedge-engine.so
 
-      - name: Build NPU-enabled debug APK
+      # The signing key lives only in the repository's Actions secrets. Without it the build stops here:
+      # an APK signed with a throwaway key could not be updated by the next build.
+      - name: Restore the signing key
+        env:
+          BMOE_KEYSTORE_B64: ${{ secrets.BMOE_KEYSTORE_B64 }}
+        run: |
+          test -n "$BMOE_KEYSTORE_B64" || { echo "The BMOE_KEYSTORE_B64 secret is not set"; exit 1; }
+          printf '%s' "$BMOE_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/fork.p12"
+
+      - name: Build the signed NPU test APK
         working-directory: app
+        env:
+          BMOE_KEYSTORE_FILE: ${{ runner.temp }}/fork.p12
+          BMOE_KEYSTORE_PASSWORD: ${{ secrets.BMOE_KEYSTORE_PASSWORD }}
+          BMOE_KEY_ALIAS: ${{ secrets.BMOE_KEY_ALIAS }}
         run: |
           chmod +x ../gradlew
-          ../gradlew --no-daemon assembleDebug -PbmoePrebuiltNative=true
+          ../gradlew --no-daemon assembleDebug -PbmoePrebuiltNative=true -PbmoeRequireStableSigning=true
 
-      - name: Verify APK contains the real NPU backend payload
+      - name: Remove the signing key from the runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/fork.p12"
+
+      - name: Verify the APK payload and write its checksum
         run: |
           APK=app/build/outputs/apk/debug/app-debug.apk
           unzip -l "$APK" | grep -q 'lib/arm64-v8a/libonedge-engine.so'
-          for f in libggml-htp-v73.so libggml-htp-v75.so libggml-htp-v79.so libggml-htp-v81.so libggml-htp-v85.so; do
+          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libc++_shared.so'
+          for f in libggml-htp-v73.so libggml-htp-v75.so libggml-htp-v79.so libggml-htp-v81.so libggml-htp-v85.so htp-v85-origin.txt; do
             unzip -l "$APK" | grep -q "assets/hexagon/$f" || { echo "Missing $f in APK"; exit 1; }
           done
+          mkdir -p out
+          cp "$APK" out/bmoeplus-npu85-test.apk
+          unzip -p "$APK" assets/hexagon/htp-v85-origin.txt > out/htp-v85-origin.txt
+          (cd out && sha256sum bmoeplus-npu85-test.apk > SHA256SUMS && cat SHA256SUMS htp-v85-origin.txt)
 
       - uses: actions/upload-artifact@v4
         with:
-          name: onedge-npu-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: bmoeplus-npu85-test-apk
+          path: out
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14

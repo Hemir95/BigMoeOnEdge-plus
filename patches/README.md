@@ -51,3 +51,8 @@ The patches intentionally do **not** replace or patch `third_party/llama.cpp`; t
 branch and the compact-reasoning chat parser for Qwen4. Already applied to the vendored tree in this ZIP. Why and what was left out:
 see the header of the patch and docs/QWEN4.md. Apply after 0001-0007.
 
+
+## 0009, 0010 - NPU prefill fix (from upstream BigMoeOnEdge 0.44.1)
+`patches/0009-hexagon-tile-weight-at-write.patch`: `Helldez/llama.cpp` commit `09e3dc4ca51e` (MIT), applied unmodified to the vendored
+llama.cpp (`patch -p1` from its root). `patches/0010-arena-non-matrix-weights-resident.patch`: BigMoeOnEdge v0.44.0 to v0.44.1 changes to
+`core/src/moe/device_arena.{cpp,h}` (Apache-2.0), applied unmodified. Both are already applied in this tree. Why: docs/NPU_V85_FIX.md.

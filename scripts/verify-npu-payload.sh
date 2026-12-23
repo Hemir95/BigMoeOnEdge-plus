@@ -7,7 +7,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 JNI_DIR="${1:-$ROOT/app/src/main/jniLibs/arm64-v8a}"
 DSP_DIR="${2:-$ROOT/app/src/main/assets/hexagon}"
 engine_required=(libonedge-engine.so libc++_shared.so)
-dsp_required=(libggml-htp-v73.so libggml-htp-v75.so libggml-htp-v79.so libggml-htp-v81.so)
+dsp_required=(libggml-htp-v73.so libggml-htp-v75.so libggml-htp-v79.so libggml-htp-v81.so libggml-htp-v85.so)
 
 for dir in "$JNI_DIR" "$DSP_DIR"; do
   [[ -d "$dir" ]] || { echo "ERROR: required payload directory not found: $dir" >&2; exit 1; }

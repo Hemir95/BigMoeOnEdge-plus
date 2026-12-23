@@ -95,6 +95,12 @@ class EngineNativeBridge {
     /** Detailed runtime diagnosis; Available does not by itself prove model operations ran on HTP. */
     external fun nativeNpuStatus(): ByteArray
 
+    /**
+     * "key=value\n" lines about the last finished generation's prompt: npu_requested, n_prompt, device_tokens,
+     * device_nodes, prefill_seconds, tokens_per_second... Empty before the first generation. See [NpuRunNote].
+     */
+    external fun nativeLastRunNpu(): ByteArray
+
     /** "key=value\n" lines: arch, n_ctx, n_expert_used, load_seconds, think_control, overlap, streaming, vision. */
     external fun nativeModelInfo(): ByteArray
 

@@ -217,7 +217,9 @@ fun ChatMessageBubble(
             Text(
                 text = note,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.error
+                // The read/write summary of the NPU test build is information; every other note is a problem.
+                color = if (com.bigmoe.onedge.core.NpuRunNote.isRunNote(note)) MaterialTheme.colorScheme.onSurfaceVariant
+                        else MaterialTheme.colorScheme.error
             )
         }
 

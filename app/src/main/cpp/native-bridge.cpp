@@ -79,7 +79,37 @@ private:
 // decomposition. cores_busy = cpu_s/token / wall_s/token: close to the thread count means compute-bound;
 // much lower means cores were waiting (flash stall) or throttled/preempted. Read with:
 //   adb logcat -s OnEdge-JNI
+// What the last finished generation did with the prompt, for the app to show (nativeLastRunNpu). The same
+// numbers as the "NPU prefill evidence" logcat line below, so the phone's screen and logcat cannot disagree.
+struct LastRunNpu {
+    bool valid = false;
+    bool npu_requested = false;
+    int n_prompt = 0;             // prompt tokens evaluated this turn (reused KV prefix excluded)
+    int device_tokens = 0;        // of those, tokens whose graphs were placed on the prefill device
+    long long device_nodes = 0;   // graph nodes the scheduler ran on device memory; 0 = nothing ran on HTP
+    double prefill_seconds = 0.0;
+    double device_read_mib = 0.0;
+    double device_stall_seconds = 0.0;
+    int n_generated = 0;
+    double tokens_per_second = 0.0;
+};
+static std::mutex g_last_run_mu;
+static LastRunNpu g_last_run;
+
 static void log_run_stats(const bmoe::RunSummary & s, bool npu_requested) {
+    {
+        std::lock_guard<std::mutex> lk(g_last_run_mu);
+        g_last_run.valid = true;
+        g_last_run.npu_requested = npu_requested;
+        g_last_run.n_prompt = s.n_prompt;
+        g_last_run.device_tokens = s.prefill_device_tokens;
+        g_last_run.device_nodes = s.prefill_device_nodes;
+        g_last_run.prefill_seconds = s.prefill_seconds;
+        g_last_run.device_read_mib = s.prefill_device_read_mib;
+        g_last_run.device_stall_seconds = s.prefill_device_stall_seconds;
+        g_last_run.n_generated = s.n_generated;
+        g_last_run.tokens_per_second = s.tokens_per_second;
+    }
     const double cores_busy = s.s_per_token > 0.0 ? s.cpu_s_per_token / s.s_per_token : 0.0;
     LOGI("Run stats: n_gen=%d tok/s=%.3f s/tok=%.3f compute_s/tok=%.3f io_s/tok=%.3f stall_s/tok=%.3f "
          "mgmt_s/tok=%.3f cpu_s/tok=%.3f cores_busy=%.2f majflt/tok=%.1f loop_overhead_s/tok=%.4f "
@@ -225,6 +255,11 @@ const NpuRuntimeStatus & npu_runtime_status() {
         ggml_backend_free(probe);
         out.available = true;
         out.message = "Available: HTP0 opened successfully. This proves runtime availability, not that a model graph ran on HTP; check the NPU prefill evidence log after a prompt.";
+        // The backend offers a host buffer type only while GGML_HEXAGON_HOSTBUF is on, so this reads the value
+        // the backend actually took when it initialised, not the one somebody meant to set.
+        out.message += ggml_backend_dev_host_buffer_type(dev) != nullptr
+            ? " Hexagon host buffer: ON (unexpected: GGML_HEXAGON_HOSTBUF=0 was not in place when the backend started; decode will be slower)."
+            : " Hexagon host buffer: off (as intended).";
 #else
         out.message = "Unavailable: this APK's native engine was built without Hexagon support (BMOE_HAVE_HEXAGON is not defined).";
 #endif
@@ -591,6 +626,24 @@ Java_com_bigmoe_onedge_core_EngineNativeBridge_nativeCapabilities(JNIEnv *, jobj
 JNIEXPORT jbyteArray JNICALL
 Java_com_bigmoe_onedge_core_EngineNativeBridge_nativeNpuStatus(JNIEnv * env, jobject) {
     return to_bytes(env, npu_runtime_status().message);
+}
+
+// "key=value\n" lines about the last finished generation's prompt (see LastRunNpu); empty before the first one.
+JNIEXPORT jbyteArray JNICALL
+Java_com_bigmoe_onedge_core_EngineNativeBridge_nativeLastRunNpu(JNIEnv * env, jobject) {
+    LastRunNpu r;
+    {
+        std::lock_guard<std::mutex> lk(g_last_run_mu);
+        r = g_last_run;
+    }
+    if (!r.valid) return to_bytes(env, std::string());
+    char buf[512];
+    std::snprintf(buf, sizeof(buf),
+                  "npu_requested=%d\nn_prompt=%d\ndevice_tokens=%d\ndevice_nodes=%lld\nprefill_seconds=%.6f\n"
+                  "device_read_mib=%.3f\ndevice_stall_seconds=%.6f\nn_generated=%d\ntokens_per_second=%.6f\n",
+                  r.npu_requested ? 1 : 0, r.n_prompt, r.device_tokens, r.device_nodes, r.prefill_seconds,
+                  r.device_read_mib, r.device_stall_seconds, r.n_generated, r.tokens_per_second);
+    return to_bytes(env, std::string(buf));
 }
 
 JNIEXPORT jbyteArray JNICALL

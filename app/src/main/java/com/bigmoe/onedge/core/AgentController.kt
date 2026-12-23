@@ -430,6 +430,7 @@ class AgentController(
             val assistantId = sink.save(
                 NewMessage(
                     MessageRole.ASSISTANT, content, reasoningText, fin.stats,
+                    note = engineController.lastRunNote(),
                     prefillTokens = fin.stats.nPrompt.takeIf { it > 0 },
                     thinkingMs = thinkingMs.takeIf { reasoningText != null }
                 )

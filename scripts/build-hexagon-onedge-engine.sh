@@ -31,7 +31,8 @@ rm -f "$JNI/libonedge-engine.so" "$JNI/libc++_shared.so" \
     "$JNI/libggml-htp-v73.so" "$JNI/libggml-htp-v75.so" \
     "$JNI/libggml-htp-v79.so" "$JNI/libggml-htp-v81.so" \
     "$DSP_ASSETS/libggml-htp-v73.so" "$DSP_ASSETS/libggml-htp-v75.so" \
-    "$DSP_ASSETS/libggml-htp-v79.so" "$DSP_ASSETS/libggml-htp-v81.so"
+    "$DSP_ASSETS/libggml-htp-v79.so" "$DSP_ASSETS/libggml-htp-v81.so" \
+    "$DSP_ASSETS/libggml-htp-v85.so" "$DSP_ASSETS/htp-v85-origin.txt"
 
 # Clear staged outputs even if the SDK environment is misconfigured, so stale binaries cannot be
 # reused after a failed invocation.
@@ -71,6 +72,15 @@ cmake --build "$OUT" --target onedge-engine -j "$BUILD_JOBS"
 for v in v73 v75 v79 v81; do
     cmake --build "$OUT" --target "htp-$v" -j "$BUILD_JOBS"
 done
+# v85 (Snapdragon 8 Elite Gen 6 class DSPs). ggml-hexagon declares the skeleton, but it needs the SDK's
+# toolv21_v85 prebuilts, which an older toolchain image may lack. When it cannot be built, the v81 skeleton
+# is shipped under the v85 name: upstream BigMoeOnEdge documents that as working (its #767), because the DSP
+# code has no path that differs above v81. Which of the two is in the APK is written next to it.
+V85_ORIGIN="built from source (htp-v85 target)"
+if ! cmake --build "$OUT" --target htp-v85 -j "$BUILD_JOBS"; then
+    echo "WARNING: htp-v85 did not build with this toolchain; shipping the v81 skeleton as v85" >&2
+    V85_ORIGIN="copy of libggml-htp-v81.so (htp-v85 did not build with this toolchain)"
+fi
 
 # Preserve unrelated ABI libraries. The old known outputs were invalidated before configure.
 # DSP skeletons do not belong in jniLibs because their ELF machine is Hexagon, not AArch64.
@@ -86,6 +96,13 @@ cp "$(find_one libonedge-engine.so)" "$JNI/libonedge-engine.so"
 for v in v73 v75 v79 v81; do
     cp "$(find_one "libggml-htp-$v.so")" "$DSP_ASSETS/libggml-htp-$v.so"
 done
+if [[ "$V85_ORIGIN" == built* ]]; then
+    cp "$(find_one libggml-htp-v85.so)" "$DSP_ASSETS/libggml-htp-v85.so"
+else
+    cp "$DSP_ASSETS/libggml-htp-v81.so" "$DSP_ASSETS/libggml-htp-v85.so"
+fi
+printf '%s\n' "$V85_ORIGIN" > "$DSP_ASSETS/htp-v85-origin.txt"
+echo "libggml-htp-v85.so: $V85_ORIGIN"
 cp "$NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" "$JNI/"
 
 # Fail closed on both ELF machine classes and the runtime-probe marker in the actual app JNI binary.

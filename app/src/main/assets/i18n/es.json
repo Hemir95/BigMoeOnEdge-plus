@@ -631,5 +631,10 @@
 "“{0}” is too big for this phone to run safely.": "«{0}» es demasiado grande para ejecutarse con seguridad en este teléfono.",
 "“{0}” will be removed from this phone. Your current settings stay as they are.": "«{0}» se eliminará de este teléfono. Tus ajustes actuales no cambian.",
 "‹ Previous": "‹ Anterior",
-"≈ %.1f tok/s (estimate)": "≈ %.1f tok/s (estimación)"
+"≈ %.1f tok/s (estimate)": "≈ %.1f tok/s (estimación)",
+"Read: NPU, {0} of {1} prompt tokens on Hexagon HTP ({2} graph nodes), {3} tok/s in {4} s": "Lectura: NPU, {0} de {1} tokens del mensaje en Hexagon HTP ({2} nodos del grafo), {3} tok/s en {4} s",
+"Read: CPU. NPU was on and {0} tokens were sent to it, but no graph node ran on HTP. {1} prompt tokens, {2} tok/s in {3} s": "Lectura: CPU. La NPU estaba activada y se le enviaron {0} tokens, pero ningún nodo del grafo se ejecutó en HTP. {1} tokens del mensaje, {2} tok/s en {3} s",
+"Read: CPU. NPU is on but was not used for this prompt (too short, or already in memory). {0} prompt tokens, {1} tok/s in {2} s": "Lectura: CPU. La NPU está activada pero no se usó para este mensaje (demasiado corto o ya en memoria). {0} tokens del mensaje, {1} tok/s en {2} s",
+"Read: CPU (NPU off), {0} prompt tokens, {1} tok/s in {2} s": "Lectura: CPU (NPU desactivada), {0} tokens del mensaje, {1} tok/s en {2} s",
+"Write: CPU, {0} tok/s": "Escritura: CPU, {0} tok/s"
 }

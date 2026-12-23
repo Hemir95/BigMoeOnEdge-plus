@@ -72,6 +72,13 @@ class EngineController(
         try { backend.capabilities() } catch (_: Throwable) { EngineCaps(overlapHook = false, multimodal = false, npuPrefill = false) }
     }
 
+    /** The line shown under an answer: where its prompt was read (NPU or CPU, with evidence) and both speeds. */
+    fun lastRunNote(): String? = try {
+        NpuRunNote.format(backend.lastRunNpu())
+    } catch (_: Throwable) {
+        null
+    }
+
     /** Detailed runtime state for settings. The native implementation caches the probe result. */
     val npuPrefillStatus: String
         get() = try {

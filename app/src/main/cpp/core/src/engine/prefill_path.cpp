@@ -200,9 +200,10 @@ bool PrefillPath::open_arena(const PrefillDeviceConfig & cfg,
     }
     if (arena_->has_dense())
         std::fprintf(stderr,
-                     "bmoe: prefill-device dense arena: layer weights through 2 slots, %.1f MiB; %d converted "
-                     "to a type the device takes (%.1f MiB)\n",
-                     (double) arena_->dense_slot_bytes() / (1024.0 * 1024.0), arena_->dense_converted(),
+                     "bmoe: prefill-device dense arena: layer matrices through 2 slots, the rest held, %.1f MiB "
+                     "(%.1f held); %d converted to a type the device takes (%.1f MiB)\n",
+                     (double) arena_->dense_slot_bytes() / (1024.0 * 1024.0),
+                     (double) arena_->dense_resident_bytes() / (1024.0 * 1024.0), arena_->dense_converted(),
                      (double) arena_->dense_converted_bytes() / (1024.0 * 1024.0));
     std::fprintf(stderr, "bmoe: prefill-device expert arena: %d layers through 2 slots of %.1f MiB, %d loaders\n",
                  arena_->n_layers(), (double) arena_->slot_bytes() / 2.0 / (1024.0 * 1024.0), cfg.load_threads);

@@ -73,14 +73,17 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.bigmoe.onedge"
+        // NPU test build of the Hemir95 fork: its own id, so it installs beside the official app
+        // (com.bigmoe.onedge) and never touches that app's data. The code namespace stays com.bigmoe.onedge.
+        applicationId = "com.hemir95.bmoeplus.npuv85"
         // 28: the native engine uses O_DIRECT, AHardwareBuffer and other APIs that are only
         // dependable from Android 10 (upstream uses 29); the NDK toolchain also links against this platform level.
         minSdk = 29
         targetSdk = 35
         // 0.7.1: Inkling 2 Mini support and reasoning effort on the 0.7.0 engine (see CHANGELOG.md).
-        versionCode = 21
-        versionName = "0.7.1"
+        // Base: BigMoeOnEdge+ 0.7.2 sources (which still declared 0.7.1 / 21). The suffix names this test build.
+        versionCode = 22
+        versionName = "0.7.2-npu85.1"
         manifestPlaceholders["bmoeAppCategory"] = bmoeAppCategory
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -195,8 +198,10 @@ val verifyPrebuiltNpuLibs = tasks.register("verifyPrebuiltNpuLibs") {
         val jni = file("src/main/jniLibs/arm64-v8a")
         val dspAssets = file("src/main/assets/hexagon")
         val requiredJni = listOf("libonedge-engine.so", "libc++_shared.so")
+        // Must match HexagonRuntimeSetup.skeletons: that list is all-or-nothing at run time.
         val requiredDsp = listOf(
-            "libggml-htp-v73.so", "libggml-htp-v75.so", "libggml-htp-v79.so", "libggml-htp-v81.so"
+            "libggml-htp-v73.so", "libggml-htp-v75.so", "libggml-htp-v79.so", "libggml-htp-v81.so",
+            "libggml-htp-v85.so"
         )
         val missingJni = requiredJni.filterNot { File(jni, it).isFile && File(jni, it).length() > 0L }
         val missingDsp = requiredDsp.filterNot { File(dspAssets, it).isFile && File(dspAssets, it).length() > 0L }

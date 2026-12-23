@@ -21,6 +21,9 @@ interface EngineBackend {
     /** Parsed "key=value" lines from the loaded model (arch, n_ctx, ...). */
     fun modelInfo(): Map<String, String>
 
+    /** What the last finished generation did with its prompt (see [NpuRunNote]); empty when unknown. Fakes need no change. */
+    fun lastRunNpu(): Map<String, String> = emptyMap()
+
     /** Reasoning effort for the next turns on a model that reads one; ignored elsewhere. Fakes need no change. */
     fun setReasoningEffort(effort: String) {}
 
@@ -83,6 +86,16 @@ class NativeEngineBackend(private val bridge: EngineNativeBridge) : EngineBacken
     override fun capabilities(): EngineCaps = EngineCaps.fromBits(bridge.nativeCapabilities())
 
     override fun npuPrefillStatus(): String = decodeUtf8(bridge.nativeNpuStatus())
+
+    override fun lastRunNpu(): Map<String, String> = try {
+        decodeUtf8(bridge.nativeLastRunNpu()).lineSequence()
+            .mapNotNull { line ->
+                val i = line.indexOf('=')
+                if (i <= 0) null else line.substring(0, i) to line.substring(i + 1)
+            }.toMap()
+    } catch (_: LinkageError) {
+        emptyMap() // an older prebuilt native library without this entry point
+    }
 
     override fun load(modelPath: String, config: LoadConfig, csvPath: String?, mmprojPath: String?, draftPath: String?): String? {
         val err = bridge.nativeLoadModel(

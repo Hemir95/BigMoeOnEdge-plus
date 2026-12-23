@@ -29,6 +29,15 @@ object HexagonRuntimeSetup {
     @JvmStatic
     fun prepare(context: Context) {
         val app = context.applicationContext
+        // The Hexagon backend reads its GGML_HEXAGON_* variables exactly once, when ggml builds its backend
+        // registry (the first ggml_backend_* call of the process, whichever JNI entry point makes it). Setting
+        // them inside one JNI function is therefore too late whenever another one ran first. This runs from
+        // Application.onCreate, before libonedge-engine is loaded, so the value is always in place.
+        // HOSTBUF=0: upstream BigMoeOnEdge measured the host buffer (the backend's default since llama.cpp
+        // #31744) costing decode 7-13% and hanging a model's load on the NPU, and turns it off in every
+        // front-end (its frontend/backend_env.cpp). `false` = keep a value the environment already names.
+        runCatching { Os.setenv("GGML_HEXAGON_HOSTBUF", "0", false) }
+            .onFailure { Log.e(TAG, "Could not set GGML_HEXAGON_HOSTBUF", it) }
         try {
             val names = app.assets.list(ASSET_DIR)?.toSet().orEmpty()
             if (!skeletons.all(names::contains)) {
