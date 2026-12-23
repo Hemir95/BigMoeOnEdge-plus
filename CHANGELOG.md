@@ -1,5 +1,11 @@
 # BigMoeOnEdge+ Changelog
 
+## NPU test build 0.7.2-npu85.2 (Hemir95 fork, branch fix/npu-v85)
+
+**Status: built by CI, not run on a phone yet.** Needs a CPU with i8mm (Snapdragon 8 Gen 1 or later); it will not start on older ones.
+
+- **Changed:** the engine is compiled with i8mm. The Hexagon script's `CPU_ARCH` was overridden by `BMOE_ARM_ARCH`'s default in CMakeLists.txt, so it never had any effect; the script now sets `BMOE_ARM_ARCH`.
+
 ## NPU test build 0.7.2-npu85.1 (Hemir95 fork, branch fix/npu-v85)
 
 **Status: built by CI, not run on a phone yet.** Package `com.hemir95.bmoeplus.npuv85`, installs beside the official app.

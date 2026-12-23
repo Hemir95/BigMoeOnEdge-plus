@@ -82,8 +82,8 @@ android {
         targetSdk = 35
         // 0.7.1: Inkling 2 Mini support and reasoning effort on the 0.7.0 engine (see CHANGELOG.md).
         // Base: BigMoeOnEdge+ 0.7.2 sources (which still declared 0.7.1 / 21). The suffix names this test build.
-        versionCode = 22
-        versionName = "0.7.2-npu85.1"
+        versionCode = 23
+        versionName = "0.7.2-npu85.2"
         manifestPlaceholders["bmoeAppCategory"] = bmoeAppCategory
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
